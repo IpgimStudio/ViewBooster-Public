@@ -22,6 +22,7 @@ const runSlrclub = require('./boosters/slrclub');
 const runDvdprime = require('./boosters/dvdprime'); 
 const runEtoland = require('./boosters/etoland');
 const runDcinside = require('./boosters/dcinside');
+const runYgosu = require('./boosters/ygosu');
 const axios = require('axios');
 
 const stealth = StealthPlugin();
@@ -49,6 +50,7 @@ const boosters = {
     DVDPRIME: runDvdprime,
     ETOLAND: runEtoland,
     DCINSIDE: runDcinside, 
+     YGOSU: runYgosu,
 };
 
 async function start() {
