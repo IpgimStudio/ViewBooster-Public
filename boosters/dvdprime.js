@@ -1,27 +1,40 @@
 module.exports = async (page, url, addLog) => {
     try {
-        await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
-        await new Promise(r => setTimeout(r, 2000));
+        await page.setExtraHTTPHeaders({
+            'Referer': 'https://dvdprime.com/g2/bbs/board.php?bo_table=dpinfo',
+            'Accept-Language': 'ko-KR,ko;q=0.9,en-US;q=0.8'
+        });
+        if (addLog) addLog('[DVDPRIME] 목록 페이지 선행 방문...');
+        await page.goto('https://dvdprime.com/g2/bbs/board.php?bo_table=dpinfo', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+        await new Promise(r => setTimeout(r, 1200 + Math.random() * 800));
 
-        // DVDPrime 본문 렌더링 대기 (본문 컨테이너)
-        await page.waitForSelector('#resContents', { timeout: 15000 }).catch(() => {});
+        if (addLog) addLog('[DVDPRIME] 본문 진입...');
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
 
-        // 인간다운 상호작용 (스크롤)
-        await page.evaluate(async () => {
-            const loops = 3 + Math.floor(Math.random() * 2);
-            for (let i = 0; i < loops; i++) {
-                window.scrollBy({ top: 250 + Math.random() * 200, behavior: 'smooth' });
-                await new Promise(r => setTimeout(r, 600 + Math.random() * 400));
-            }
+        await page.waitForSelector('.bo_v_con, #bo_v_con, .view-content, .board-view', { timeout: 12000 }).catch(() => {
+            if (addLog) addLog('[DVDPRIME] 본문 셀렉터 대기 실패 — 그래도 진행');
         });
 
-        // 체류 시간 유지
-        const stayTime = 5000 + Math.floor(Math.random() * 3000);
-        await new Promise(r => setTimeout(r, stayTime));
+        await page.evaluate(async () => {
+            const loops = 3 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < loops; i++) {
+                window.scrollBy({ top: 250 + Math.random() * 350, behavior: 'smooth' });
+                await new Promise(r => setTimeout(r, 700 + Math.random() * 600));
+            }
+        });
+        const stay = 4000 + Math.floor(Math.random() * 4000);
+        if (addLog) addLog(`[DVDPRIME] 체류 ${(stay/1000).toFixed(1)}초`);
+        await new Promise(r => setTimeout(r, stay));
 
+        const cnt = await page.evaluate(() => {
+            const t = document.body ? document.body.innerText : '';
+            const m = t.match(/조회\s*수?\s*[:：]?\s*([\d,]+)/);
+            return m ? m[1] : null;
+        }).catch(() => null);
+        if (addLog) addLog(`[DVDPRIME] 조회수 표기: ${cnt || '미검출'}`);
         return true;
     } catch (e) {
-        if (addLog) addLog(`[DVDPRIME 에러]: ${e.message}`);
+        if (addLog) addLog(`[DVDPRIME] 에러: ${e.message}`);
         return false;
     }
 };
