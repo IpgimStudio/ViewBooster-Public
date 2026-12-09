@@ -472,11 +472,17 @@ async function start() {
 
     try {
         for (let i = 1; i <= myIterations; i++) {
+            const iterationStart = Date.now();   // 사용자 delay = 히트 간 간격의 기준점
             try {
                 console.log(`[${userId}][W${workerId}] 진행: ${i}/${myIterations}`);
 
-                let context = await browser.createIncognitoBrowserContext().catch(() => browser);
-                const page = await (context === browser ? browser.newPage() : context.newPage());
+                // puppeteer 22+ 는 createIncognitoBrowserContext 가 없고 createBrowserContext 만 있다.
+                let context = browser;
+                try {
+                    if (typeof browser.createBrowserContext === 'function') context = await browser.createBrowserContext();
+                    else if (typeof browser.createIncognitoBrowserContext === 'function') context = await browser.createIncognitoBrowserContext();
+                } catch (e) { context = browser; }
+                const page = await (context && typeof context.newPage === 'function' ? context.newPage() : browser.newPage());
                 
                 page.setDefaultNavigationTimeout(45000);
                 page.setDefaultTimeout(45000);
@@ -564,11 +570,14 @@ async function start() {
                     console.log(`[검증] ${siteType} 조회수 미반영 (${lastSeen} → ${cur})`);
                 }
                 
-                await new Promise(r => setTimeout(r, (delay * 1000) + Math.random() * 2000));
+                // 사용자 delay = 히트 간 간격. 작업시간이 짧으면 delay 안에 숨고, 길면 그만큼만 더 걸린다.
+                const waitMs = Math.max(0, delay * 1000 - (Date.now() - iterationStart));
+                if (waitMs > 0) await new Promise(r => setTimeout(r, waitMs));
 
             } catch (iterationError) {
                 console.error(`[${userId}][W${workerId}] 에러 발생:`, iterationError.message);
-                await new Promise(r => setTimeout(r, 5000));
+                const waitMs = Math.max(0, 5000 - (Date.now() - iterationStart));
+                if (waitMs > 0) await new Promise(r => setTimeout(r, waitMs));
             }
         }
 
