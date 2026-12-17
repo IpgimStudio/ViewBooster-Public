@@ -23,7 +23,7 @@ on:
         default: '5'
 
 concurrency:
-  group: viewboost-${{ inputs.user_id }}-${{ github.run_id }}
+  group: viewboost-${{ inputs.user_id }}
   cancel-in-progress: false
 
 jobs:
